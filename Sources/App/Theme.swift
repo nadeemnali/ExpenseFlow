@@ -28,16 +28,45 @@ enum AppTheme {
         endPoint: .trailing
     )
 
+    private static func scaledCustomFont(
+        _ name: String,
+        size: CGFloat,
+        relativeTo textStyle: Font.TextStyle,
+        minimumSize: CGFloat,
+        boost: CGFloat
+    ) -> Font {
+        let adjustedSize = max(size + boost, minimumSize)
+        return .custom(name, size: adjustedSize, relativeTo: textStyle)
+    }
+
     static func display(_ size: CGFloat) -> Font {
-        Font.custom("AvenirNext-Heavy", size: size)
+        scaledCustomFont(
+            "AvenirNext-Heavy",
+            size: size,
+            relativeTo: .largeTitle,
+            minimumSize: 22,
+            boost: 3
+        )
     }
 
     static func title(_ size: CGFloat) -> Font {
-        Font.custom("AvenirNext-Bold", size: size)
+        scaledCustomFont(
+            "AvenirNext-Bold",
+            size: size,
+            relativeTo: .title3,
+            minimumSize: 15,
+            boost: 2
+        )
     }
 
     static func body(_ size: CGFloat) -> Font {
-        Font.custom("AvenirNext-Regular", size: size)
+        scaledCustomFont(
+            "AvenirNext-Regular",
+            size: size,
+            relativeTo: .body,
+            minimumSize: 13,
+            boost: 1.5
+        )
     }
 }
 
