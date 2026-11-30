@@ -19,8 +19,14 @@ A modern, production-ready iOS expense tracking application built with SwiftUI a
 ✅ **Customizable Settings** - Theme (Light/Dark/System), week start, currency, notifications
 ✅ **Recurring Expenses** - Track subscriptions and recurring bills
 ✅ **Bill Scanning (Premium)** - OCR-powered scan to auto-fill expenses
-✅ **CSV Export + Backups** - Export CSV and full backups to Files/iCloud Drive
+✅ **CSV Export + Import + Backups** - Export/import CSV and create full backups
 ✅ **Custom Categories** - Add your own category labels and colors
+✅ **Insights Center** - Cashflow cards, safe-to-spend/day, budget runout projection, and weekly highlights
+✅ **Savings Goals** - Create and track progress toward named savings targets
+✅ **Subscription Detection** - Surface likely recurring charges and convert them to tracked recurring expenses
+✅ **Smart Categorization Rules** - Keyword-based category automation for new and existing expenses
+✅ **Bulk Recategorization** - Apply category changes to filtered history sets in one action
+✅ **iCloud Sync Scaffold** - CloudKit payload and sync orchestration with settings toggle (environment-dependent)
 ✅ **Production Ready** - Comprehensive error handling, logging, and data validation
 ✅ **Privacy-Focused** - No tracking, no ads, all data stays on device
 
@@ -162,6 +168,18 @@ Edit `Sources/App/Theme.swift` to customize:
 - Component styling
 - Spacing and layout
 
+### App Icon Generation (Automated)
+Generate and sync all app icon sizes directly into `Assets.xcassets`:
+
+```bash
+./generate_app_icons.sh
+```
+
+The script now:
+- Regenerates required iPhone/iPad/marketing icon sizes from `Resources/AppIcon.svg`
+- Syncs PNGs to `Resources/Assets.xcassets/AppIcon.appiconset`
+- Removes alpha channel from generated PNGs for more consistent icon rendering
+
 ## Testing
 
 ### Run Tests
@@ -178,8 +196,8 @@ xcodebuild test -scheme ExpenseFlow
 ## Known Issues & Limitations
 
 - ✅ **Notifications**: Local notifications integrated for budget alerts
-- ✅ **Budget Alerts**: Full local notification system at 50%, 75%, 90%, 100% thresholds
-- 📝 **Cloud Sync**: No iCloud or multi-device synchronization
+- ✅ **Budget Alerts**: Full local notification system at 70%, 90%, and 100% thresholds
+- ⚠️ **Cloud Sync**: CloudKit sync scaffold is implemented, but production sync depends on iCloud capability/entitlement configuration
 - ✅ **Export**: CSV export fully implemented
 - ✅ **Edit Expenses**: Full edit functionality via EditExpenseView
 
@@ -259,14 +277,16 @@ Found a bug? Have a feature request?
 ## Roadmap
 
 ### v1.1 (Next Release)
-- [ ] Expense editing UI
-- [ ] Working budget alerts (local notifications)
-- [ ] Receipt image attachment
-- [ ] Data export (CSV/PDF)
-- [ ] Search and filtering
+- [x] Expense editing UI
+- [x] Working budget alerts (local notifications)
+- [x] Receipt image attachment
+- [x] CSV export/import
+- [x] Search and filtering API
+- [x] Insights center and forecasting cards
+- [x] Rule-based categorization and bulk recategorization
 
 ### v2.0 (Future)
-- [ ] iCloud sync via CloudKit
+- [ ] Production iCloud sync rollout (entitlements, conflict handling, reliability hardening)
 - [ ] Shared budgets (family mode)
 - [ ] Real backend API
 - [ ] Web dashboard
@@ -288,32 +308,33 @@ Found a bug? Have a feature request?
 
 ---
 
-## Recently Implemented Features (September 2026)
+## Recently Implemented Features (November 2026)
 
 ✨ **Latest Additions** to ExpenseFlow:
 
-### 🔔 Budget Alert Notifications
-- Real-time local notifications at 50%, 75%, 90%, and 100% of monthly budget
-- Prevents duplicate alerts within the same billing cycle
-- Automatically syncs on app launch and settings changes
-- See `BudgetAlertService.swift` for implementation
+### 💡 Insights Center
+- New Insights tab with visual cashflow cards and compact weekly highlights
+- Safe-to-spend/day guidance and projected budget runout insights
+- What-if planner for discretionary spend reduction and projected savings impact
 
-### 📸 Receipt Image Support
-- Add receipt images to expenses for documentation
-- Compressed JPEG storage for efficiency
-- Secure persistence in app Documents directory
-- See `ImageStorageManager.swift` and `Expense.receiptImageFileName`
+### 🧠 Automation and Rules
+- Keyword-based categorization rules with a dedicated settings screen
+- Apply rules to existing expenses and bulk recategorize filtered history sets
+- Smart add-expense suggestion flow now applies matching rules automatically
 
-### 🔍 Advanced Search & Filtering API
-- Search expenses by title or notes (case-insensitive)
-- Filter by category, date range, or amount
-- Combine multiple filters for powerful queries
-- See `ExpenseStore` search methods:
-  - `searchExpenses(query:)`
-  - `filterByCategory(_:)`
-  - `filterByDateRange(_:_:)`
-  - `filterByAmount(min:max:)`
-  - `combineFilters(...)`
+### 📥 CSV Import + Data Workflows
+- Added CSV import parser with robust header mapping and category fallback handling
+- Existing CSV export and backup flows retained and integrated with updated settings navigation
+
+### ☁️ Cloud Sync Foundation
+- Added CloudKit payload model and sync orchestration scaffolding
+- Added iCloud sync settings toggle and store replacement APIs for cloud apply flows
+- Test and simulator paths avoid unsupported cloud calls when environment is not configured
+
+### 🎨 UX and Polish
+- Larger, Dynamic Type-friendly shared typography via `AppTheme`
+- Improved keyboard dismissal behavior in add-expense flow
+- New finance-focused app icon design with automated generation + asset sync
 
 For detailed implementation notes, see `FEATURES_IMPLEMENTED.md`.
 

@@ -184,7 +184,7 @@
 		A2C98433A14B6B04D05DEB3D /* GlassCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassCard.swift; sourceTree = "<group>"; };
 		A3F8D6A1F06A0BCE941AAE8B /* BillReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillReminderService.swift; sourceTree = "<group>"; };
 		A7A6BD5A25B3CFBB64F3197A /* EditExpenseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditExpenseView.swift; sourceTree = "<group>"; };
-		AB798BE2373723DA53AE9345 /* ExpenseFlow.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ExpenseFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AB798BE2373723DA53AE9345 /* ExpenseFlow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ExpenseFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AC9C15C76019FEEC21EEFE49 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
 		AE4AB67A1777E47861FF8DBE /* CustomCategoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomCategoryStore.swift; sourceTree = "<group>"; };
 		AFA16E4660296BB59AD32D6F /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
@@ -755,6 +755,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_COVERAGE_MAPPING = NO;
 				CODE_COVERAGE_ENABLED = NO;
 				CODE_SIGN_IDENTITY = "";
@@ -774,6 +775,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_COVERAGE_MAPPING = NO;
 				CODE_COVERAGE_ENABLED = NO;
 				CODE_SIGN_IDENTITY = "";
