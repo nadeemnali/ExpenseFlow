@@ -22,6 +22,10 @@ final class SettingsStoreTests: XCTestCase {
     func testDefaultBudgetValue() {
         XCTAssertEqual(sut.monthlyBudget, 1200)
     }
+
+    func testDefaultMonthlyIncomeValue() {
+        XCTAssertEqual(sut.monthlyIncome, 0)
+    }
     
     func testDefaultCurrencyCode() {
         let expectedCurrency = Locale.current.currency?.identifier ?? "USD"
@@ -125,6 +129,7 @@ final class SettingsStoreTests: XCTestCase {
     
     func testSettingsAreSavedToUserDefaults() {
         sut.monthlyBudget = 2000
+        sut.monthlyIncome = 4500
         sut.currencyCode = "EUR"
         sut.notificationsEnabled = false
         
@@ -132,6 +137,7 @@ final class SettingsStoreTests: XCTestCase {
         let newStore = SettingsStore()
         
         XCTAssertEqual(newStore.monthlyBudget, 2000)
+        XCTAssertEqual(newStore.monthlyIncome, 4500)
         XCTAssertEqual(newStore.currencyCode, "EUR")
         XCTAssertFalse(newStore.notificationsEnabled)
     }

@@ -1,3 +1,4 @@
+
 import Foundation
 
 /// Service for smart categorization using simple ML pattern matching
@@ -11,6 +12,7 @@ class SmartCategorizationService {
         availableCategories: [ExpenseCategory]
     ) -> (category: ExpenseCategory, confidence: Double, reason: String) {
         let titleLower = title.lowercased()
+        let fallbackCategory = availableCategories.first ?? .other
         
         // Check direct keyword matches
         if let matched = matchKeywords(titleLower, availableCategories: availableCategories) {
@@ -18,17 +20,18 @@ class SmartCategorizationService {
         }
         
         // Check similar past expenses
-        if let matched = findSimilarExpenses(titleLower, from: expenses) {
+        if let matched = findSimilarExpenses(titleLower: titleLower, from: expenses),
+           availableCategories.contains(matched.category) {
             return (category: matched.category, confidence: 0.80, reason: "Similar to '\(matched.title)'")
         }
         
         // Analyze pattern in title
-        if let matched = analyzePattern(titleLower) {
+        if let matched = analyzePattern(titleLower), availableCategories.contains(matched) {
             return (category: matched, confidence: 0.70, reason: "Pattern recognition")
         }
         
         // Default to Food if no match
-        return (category: .Food, confidence: 0.5, reason: "Default category")
+        return (category: fallbackCategory, confidence: 0.5, reason: "Default category")
     }
     
     /// Get category suggestions ranked by probability
@@ -64,79 +67,86 @@ class SmartCategorizationService {
     private func matchKeywords(_ title: String, availableCategories: [ExpenseCategory]) -> ExpenseCategory? {
         let keywordMap: [String: ExpenseCategory] = [
             // Food & Dining
-            "restaurant": .Food,
-            "cafe": .Food,
-            "coffee": .Food,
-            "pizza": .Food,
-            "burger": .Food,
-            "sushi": .Food,
-            "lunch": .Food,
-            "breakfast": .Food,
-            "dinner": .Food,
-            "grocery": .Groceries,
-            "supermarket": .Groceries,
-            "whole foods": .Groceries,
-            "trader joe": .Groceries,
+            "restaurant": .food,
+            "cafe": .food,
+            "coffee": .food,
+            "pizza": .food,
+            "burger": .food,
+            "sushi": .food,
+            "lunch": .food,
+            "breakfast": .food,
+            "dinner": .food,
+            "grocery": .food,
+            "supermarket": .food,
+            "whole foods": .food,
+            "trader joe": .food,
             
             // Transportation
-            "uber": .Transport,
-            "lyft": .Transport,
-            "taxi": .Transport,
-            "gas": .Transport,
-            "fuel": .Transport,
-            "parking": .Transport,
-            "transit": .Transport,
-            "metro": .Transport,
-            "train": .Transport,
-            "airline": .Transport,
-            "flight": .Transport,
+            "uber": .transport,
+            "lyft": .transport,
+            "taxi": .transport,
+            "gas": .transport,
+            "fuel": .transport,
+            "parking": .transport,
+            "transit": .transport,
+            "metro": .transport,
+            "train": .transport,
+            "airline": .travel,
+            "flight": .travel,
+            "hotel": .travel,
             
             // Health & Fitness
-            "gym": .Health,
-            "yoga": .Health,
-            "doctor": .Health,
-            "pharmacy": .Health,
-            "dentist": .Health,
-            "hospital": .Health,
-            "clinic": .Health,
-            "medical": .Health,
+            "gym": .health,
+            "yoga": .health,
+            "doctor": .health,
+            "pharmacy": .health,
+            "dentist": .health,
+            "hospital": .health,
+            "clinic": .health,
+            "medical": .health,
             
             // Entertainment
-            "movie": .Entertainment,
-            "cinema": .Entertainment,
-            "netflix": .Entertainment,
-            "spotify": .Entertainment,
-            "game": .Entertainment,
-            "concert": .Entertainment,
-            "theater": .Entertainment,
-            "theatre": .Entertainment,
+            "movie": .entertainment,
+            "cinema": .entertainment,
+            "netflix": .entertainment,
+            "spotify": .entertainment,
+            "game": .entertainment,
+            "concert": .entertainment,
+            "theater": .entertainment,
+            "theatre": .entertainment,
             
             // Shopping
-            "amazon": .Shopping,
-            "walmart": .Shopping,
-            "target": .Shopping,
-            "mall": .Shopping,
-            "store": .Shopping,
-            "clothing": .Shopping,
-            "apparel": .Shopping,
+            "amazon": .shopping,
+            "walmart": .shopping,
+            "target": .shopping,
+            "mall": .shopping,
+            "store": .shopping,
+            "clothing": .shopping,
+            "apparel": .shopping,
             
             // Utilities
-            "electric": .Utilities,
-            "water": .Utilities,
-            "gas bill": .Utilities,
-            "internet": .Utilities,
-            "phone": .Utilities,
-            "cable": .Utilities,
-            "power": .Utilities,
+            "electric": .utilities,
+            "water": .utilities,
+            "gas bill": .utilities,
+            "internet": .utilities,
+            "phone": .utilities,
+            "cable": .utilities,
+            "power": .utilities,
+
+            // Education
+            "course": .education,
+            "tuition": .education,
+            "book": .education,
+            "school": .education,
             
             // Other
-            "work": .Other,
-            "business": .Other,
-            "office": .Other
+            "work": .other,
+            "business": .other,
+            "office": .other
         ]
         
         for (keyword, category) in keywordMap {
-            if title.contains(keyword) {
+            if title.contains(keyword), availableCategories.contains(category) {
                 return category
             }
         }
@@ -170,19 +180,19 @@ class SmartCategorizationService {
         // Pattern-based detection
         let patterns: [(pattern: String, category: ExpenseCategory)] = [
             // Common shopping brands
-            ("amazon", .Shopping),
-            ("ebay", .Shopping),
-            ("etsy", .Shopping),
-            ("aliexpress", .Shopping),
+            ("amazon", .shopping),
+            ("ebay", .shopping),
+            ("etsy", .shopping),
+            ("aliexpress", .shopping),
             
             // Subscriptions
-            ("subscription", .Entertainment),
-            ("monthly", .Utilities),
-            ("annual", .Utilities),
+            ("subscription", .entertainment),
+            ("monthly", .utilities),
+            ("annual", .utilities),
             
             // Transfers
-            ("transfer", .Other),
-            ("payment", .Other),
+            ("transfer", .other),
+            ("payment", .other),
         ]
         
         for (pattern, category) in patterns {
@@ -225,21 +235,23 @@ class SmartCategorizationService {
     
     private func getKeywordsForCategory(_ category: ExpenseCategory) -> [String] {
         switch category {
-        case .Food:
+        case .food:
             return ["food", "restaurant", "cafe", "lunch", "dinner", "breakfast"]
-        case .Transport:
+        case .transport:
             return ["transport", "uber", "lyft", "gas", "parking", "flight"]
-        case .Groceries:
-            return ["grocery", "supermarket", "market", "food store"]
-        case .Health:
-            return ["health", "gym", "doctor", "pharmacy", "medical"]
-        case .Entertainment:
-            return ["movie", "netflix", "entertainment", "game", "concert"]
-        case .Shopping:
-            return ["shop", "store", "amazon", "mall", "buy"]
-        case .Utilities:
+        case .utilities:
             return ["electric", "water", "internet", "bill", "utility"]
-        case .Other:
+        case .entertainment:
+            return ["movie", "netflix", "entertainment", "game", "concert"]
+        case .health:
+            return ["health", "gym", "doctor", "pharmacy", "medical"]
+        case .shopping:
+            return ["shop", "store", "amazon", "mall", "buy"]
+        case .travel:
+            return ["travel", "flight", "hotel", "trip", "airline"]
+        case .education:
+            return ["education", "course", "tuition", "book", "school"]
+        case .other:
             return ["other", "misc", "miscellaneous"]
         }
     }

@@ -3,7 +3,7 @@ import PhotosUI
 
 /// Displays and manages receipt images for an expense
 struct ReceiptImagesView: View {
-    @ObservedObject var imageStorageManager: ImageStorageManager
+    let imageStorageManager: ImageStorageManager
     let expenseId: UUID
     @Environment(\.dismiss) var dismiss
     
@@ -12,9 +12,16 @@ struct ReceiptImagesView: View {
     @State private var selectedImageIndex = 0
     @State private var showDeleteConfirmation = false
     @State private var imageToDelete: String?
+
+    private var receiptFileName: String {
+        "\(expenseId.uuidString).jpg"
+    }
     
     var images: [UIImage] {
-        imageStorageManager.retrieveImages(for: expenseId)
+        if let image = imageStorageManager.retrieveReceiptImage(fileName: receiptFileName) {
+            return [image]
+        }
+        return []
     }
     
     var body: some View {
@@ -69,11 +76,12 @@ struct ReceiptImagesView: View {
             selection: $selectedItem,
             matching: .images
         )
-        .onChange(of: selectedItem) { item in
+        .onChange(of: selectedItem?.itemIdentifier) { _ in
             Task {
-                if let data = try await item?.loadTransferable(type: Data.self),
+                if let item = selectedItem,
+                   let data = try await item.loadTransferable(type: Data.self),
                    let uiImage = UIImage(data: data) {
-                    imageStorageManager.storeImage(uiImage, for: expenseId)
+                    _ = imageStorageManager.saveReceiptImage(uiImage, for: expenseId)
                 }
                 selectedItem = nil
             }
@@ -81,7 +89,7 @@ struct ReceiptImagesView: View {
         .alert("Delete Image?", isPresented: $showDeleteConfirmation) {
             Button("Delete", role: .destructive) {
                 if let imageFile = imageToDelete {
-                    imageStorageManager.deleteImage(imageFile, for: expenseId)
+                    imageStorageManager.deleteReceiptImage(fileName: imageFile)
                     imageToDelete = nil
                 }
             }
@@ -132,7 +140,7 @@ struct ReceiptImagesView: View {
                     
                     // Delete button
                     Button(action: {
-                        imageToDelete = imageStorageManager.getImageFileName(for: expenseId, at: selectedImageIndex)
+                        imageToDelete = receiptFileName
                         showDeleteConfirmation = true
                     }) {
                         Image(systemName: "trash.circle.fill")
@@ -184,10 +192,8 @@ struct ReceiptImagesView: View {
 }
 
 #Preview {
-    @Previewable @State var imageStorage = ImageStorageManager()
-    
     ReceiptImagesView(
-        imageStorageManager: imageStorage,
+        imageStorageManager: .shared,
         expenseId: UUID()
     )
 }

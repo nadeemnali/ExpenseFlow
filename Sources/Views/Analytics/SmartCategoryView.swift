@@ -3,7 +3,7 @@ import SwiftUI
 /// Smart category suggestion during expense creation/editing
 struct SmartCategoryView: View {
     @ObservedObject var expenseStore: ExpenseStore
-    @StateObject private var categorizationService = SmartCategorizationService()
+    private let categorizationService = SmartCategorizationService()
     
     let title: String
     @Binding var selectedCategory: ExpenseCategory
@@ -102,7 +102,7 @@ struct SmartCategoryView: View {
                 }
                 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(suggestion.category.displayName)
+                    Text(suggestion.category.label)
                         .font(AppTheme.title(18))
                         .fontWeight(.semibold)
                     
@@ -162,7 +162,7 @@ struct SmartCategoryView: View {
         }) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(suggestion.category.displayName)
+                    Text(suggestion.category.label)
                         .font(AppTheme.body(14))
                         .fontWeight(.semibold)
                         .foregroundStyle(AppTheme.ink)
@@ -193,12 +193,17 @@ struct SmartCategoryView: View {
 }
 
 #Preview {
-    @Previewable @State var expenseStore = ExpenseStore()
-    @Previewable @State var selectedCategory = ExpenseCategory.Food
-    
-    SmartCategoryView(
-        expenseStore: expenseStore,
-        title: "Starbucks Coffee",
-        selectedCategory: $selectedCategory
-    )
+    SmartCategoryPreviewContainer()
+}
+
+private struct SmartCategoryPreviewContainer: View {
+    @State private var selectedCategory: ExpenseCategory = .food
+
+    var body: some View {
+        SmartCategoryView(
+            expenseStore: ExpenseStore(),
+            title: "Starbucks Coffee",
+            selectedCategory: $selectedCategory
+        )
+    }
 }

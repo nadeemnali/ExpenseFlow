@@ -73,10 +73,33 @@ struct AppRootView: View {
         }
         
         let currentMonthlySpending = expenseStore.monthlyTotal(for: Date())
+        let projectedDaysToExceed = projectedDaysToBudgetExceed(
+            currentMonthlySpending: currentMonthlySpending,
+            monthlyBudget: settingsStore.monthlyBudget,
+            asOf: Date()
+        )
         BudgetAlertService.shared.checkAndScheduleBudgetAlert(
             currentMonthlySpending: currentMonthlySpending,
             monthlyBudget: settingsStore.monthlyBudget,
-            currencyCode: settingsStore.currencyCode
+            currencyCode: settingsStore.currencyCode,
+            projectedDaysToExceed: projectedDaysToExceed
         )
+    }
+
+    private func projectedDaysToBudgetExceed(
+        currentMonthlySpending: Double,
+        monthlyBudget: Double,
+        asOf date: Date
+    ) -> Int? {
+        guard monthlyBudget > 0, currentMonthlySpending > 0 else { return nil }
+        let calendar = Calendar.current
+        let monthStart = date.startOfMonth
+        let elapsedDays = max((calendar.dateComponents([.day], from: monthStart, to: date).day ?? 0) + 1, 1)
+        let dailyBurnRate = currentMonthlySpending / Double(elapsedDays)
+        guard dailyBurnRate > 0 else { return nil }
+
+        let remaining = monthlyBudget - currentMonthlySpending
+        if remaining <= 0 { return 0 }
+        return Int(ceil(remaining / dailyBurnRate))
     }
 }

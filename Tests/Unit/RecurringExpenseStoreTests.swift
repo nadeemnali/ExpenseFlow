@@ -6,8 +6,8 @@ final class RecurringExpenseStoreTests: XCTestCase {
     
     override func setUp() {
         super.setUp()
-        sut = RecurringExpenseStore()
         UserDefaults.standard.removeObject(forKey: "ExpenseFlow.recurringExpenses")
+        sut = RecurringExpenseStore()
     }
     
     override func tearDown() {

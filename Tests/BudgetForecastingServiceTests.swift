@@ -40,10 +40,10 @@ final class BudgetForecastingServiceTests: XCTestCase {
         let prediction1 = sut.predictMonthlyTotal(currentMonth: currentMonth, from: testExpenses)
         
         // Add more expenses
-        var moreExpenses = testExpenses
+        var moreExpenses = testExpenses ?? []
         for i in 0..<10 {
             let date = calendar.date(byAdding: .day, value: i, to: Date()) ?? Date()
-            moreExpenses.append(Expense(title: "Extra", amount: 50, category: .Food, date: date))
+            moreExpenses.append(Expense(title: "Extra", amount: 50, category: .food, date: date))
         }
         
         let prediction2 = sut.predictMonthlyTotal(currentMonth: currentMonth, from: moreExpenses)
@@ -149,8 +149,8 @@ final class BudgetForecastingServiceTests: XCTestCase {
         // Create expenses for current month
         for day in 1...15 {
             let date = calendar.date(byAdding: .day, value: day - 1, to: monthStart) ?? Date()
-            let categories: [ExpenseCategory] = [.Food, .Transport, .Health, .Entertainment, .Shopping]
-            let category = categories.randomElement() ?? .Food
+            let categories: [ExpenseCategory] = [.food, .transport, .health, .entertainment, .shopping]
+            let category = categories.randomElement() ?? .food
             
             let expense = Expense(
                 title: "Daily Expense",

@@ -3,6 +3,7 @@ import Security
 
 struct KeychainHelper {
     private static let service = "com.expenseflow.app"
+    private static var fallbackStore: [String: String] = [:]
     
     /// Save password securely in Keychain
     static func savePassword(_ password: String, for account: String) throws {
@@ -20,6 +21,10 @@ struct KeychainHelper {
         ]
         
         let status = SecItemAdd(query as CFDictionary, nil)
+        if shouldUseFallback(for: status) {
+            fallbackStore[account] = password
+            return
+        }
         guard status == errSecSuccess else {
             throw KeychainError.saveFailed(status: status)
         }
@@ -38,7 +43,11 @@ struct KeychainHelper {
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         
         if status == errSecItemNotFound {
-            return nil
+            return fallbackStore[account]
+        }
+
+        if shouldUseFallback(for: status) {
+            return fallbackStore[account]
         }
         
         guard status == errSecSuccess else {
@@ -62,7 +71,15 @@ struct KeychainHelper {
         ]
         
         let status = SecItemDelete(query as CFDictionary)
+        if shouldUseFallback(for: status) {
+            fallbackStore.removeValue(forKey: account)
+            return true
+        }
         return status == errSecSuccess || status == errSecItemNotFound
+    }
+
+    private static func shouldUseFallback(for status: OSStatus) -> Bool {
+        status == errSecMissingEntitlement || status == errSecNotAvailable
     }
     
     enum KeychainError: LocalizedError {

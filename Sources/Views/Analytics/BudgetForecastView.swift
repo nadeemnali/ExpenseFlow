@@ -4,7 +4,7 @@ import SwiftUI
 struct BudgetForecastView: View {
     @ObservedObject var expenseStore: ExpenseStore
     @ObservedObject var settingsStore: SettingsStore
-    @StateObject private var forecastService = BudgetForecastingService()
+    private let forecastService = BudgetForecastingService()
     
     var body: some View {
         BackgroundView {
@@ -107,12 +107,8 @@ struct BudgetForecastView: View {
                             .foregroundStyle(statusColor)
                         
                         Spacer()
-                        
-                        Text(difference > 0 ? "+" : "-")
-                            .font(AppTheme.body(13))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(statusColor)
-                        + Text(formatCurrency(abs(difference)))
+
+                        Text("\(difference > 0 ? "+" : "-")\(formatCurrency(abs(difference)))")
                             .font(AppTheme.body(13))
                             .fontWeight(.semibold)
                             .foregroundStyle(statusColor)
@@ -378,10 +374,7 @@ struct BudgetForecastView: View {
 }
 
 #Preview {
-    @Previewable @State var expenseStore = ExpenseStore()
-    @Previewable @State var settingsStore = SettingsStore()
-    
     NavigationStack {
-        BudgetForecastView(expenseStore: expenseStore, settingsStore: settingsStore)
+        BudgetForecastView(expenseStore: ExpenseStore(), settingsStore: SettingsStore())
     }
 }

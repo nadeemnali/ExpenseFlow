@@ -26,7 +26,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
             availableCategories: ExpenseCategory.allCases
         )
         
-        XCTAssertEqual(result.category, .Food)
+        XCTAssertEqual(result.category, .food)
         XCTAssertGreaterThan(result.confidence, 0.8)
     }
     
@@ -37,7 +37,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
             availableCategories: ExpenseCategory.allCases
         )
         
-        XCTAssertEqual(result.category, .Transport)
+        XCTAssertEqual(result.category, .transport)
         XCTAssertGreaterThan(result.confidence, 0.8)
     }
     
@@ -48,7 +48,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
             availableCategories: ExpenseCategory.allCases
         )
         
-        XCTAssertEqual(result.category, .Health)
+        XCTAssertEqual(result.category, .health)
     }
     
     func testSuggestCategoryForMovieTicket() {
@@ -58,7 +58,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
             availableCategories: ExpenseCategory.allCases
         )
         
-        XCTAssertEqual(result.category, .Entertainment)
+        XCTAssertEqual(result.category, .entertainment)
     }
     
     // MARK: - Ranked Suggestions Tests
@@ -93,9 +93,9 @@ final class SmartCategorizationServiceTests: XCTestCase {
     
     func testSimilarExpenseMatching() {
         // Add a known expense
-        var expensesWithKnown = testExpenses
+        var expensesWithKnown = testExpenses ?? []
         expensesWithKnown.insert(
-            Expense(title: "McDonald's Lunch", amount: 12, category: .Food, date: Date()),
+            Expense(title: "McDonald's Lunch", amount: 12, category: .food, date: Date()),
             at: 0
         )
         
@@ -106,7 +106,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
         )
         
         // Should match Food category from similar title
-        XCTAssertEqual(result.category, .Food)
+        XCTAssertEqual(result.category, .food)
     }
     
     // MARK: - Confidence Scoring Tests
@@ -129,7 +129,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
         
         sut.learnFromUserChoice(
             title: "Amazon Prime Video Subscription",
-            chosenCategory: .Entertainment,
+            chosenCategory: .entertainment,
             store: &store
         )
         
@@ -148,7 +148,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
         )
         
         // Should return default with low confidence
-        XCTAssertEqual(result.category, .Food)
+        XCTAssertEqual(result.category, .food)
         XCTAssertLessThan(result.confidence, 0.7)
     }
     
@@ -159,7 +159,7 @@ final class SmartCategorizationServiceTests: XCTestCase {
             availableCategories: ExpenseCategory.allCases
         )
         
-        XCTAssertEqual(result.category, .Transport)
+        XCTAssertEqual(result.category, .transport)
     }
     
     func testCategoryPercentageCalculation() {
@@ -183,17 +183,17 @@ final class SmartCategorizationServiceTests: XCTestCase {
         var expenses: [Expense] = []
         
         let testData: [(String, ExpenseCategory)] = [
-            ("Starbucks", .Food),
-            ("Chipotle", .Food),
-            ("Whole Foods", .Groceries),
-            ("Uber", .Transport),
-            ("Shell Gas Station", .Transport),
-            ("Planet Fitness", .Health),
-            ("CVS Pharmacy", .Health),
-            ("Netflix", .Entertainment),
-            ("Amazon", .Shopping),
-            ("Target", .Shopping),
-            ("Electric Bill", .Utilities),
+            ("Starbucks", .food),
+            ("Chipotle", .food),
+            ("Whole Foods", .food),
+            ("Uber", .transport),
+            ("Shell Gas Station", .transport),
+            ("Planet Fitness", .health),
+            ("CVS Pharmacy", .health),
+            ("Netflix", .entertainment),
+            ("Amazon", .shopping),
+            ("Target", .shopping),
+            ("Electric Bill", .utilities),
         ]
         
         let calendar = Calendar.current

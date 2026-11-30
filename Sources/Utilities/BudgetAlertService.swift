@@ -21,7 +21,8 @@ final class BudgetAlertService {
     func checkAndScheduleBudgetAlert(
         currentMonthlySpending: Double,
         monthlyBudget: Double,
-        currencyCode: String = "USD"
+        currencyCode: String = "USD",
+        projectedDaysToExceed: Int? = nil
     ) {
         guard monthlyBudget > 0, currentMonthlySpending > 0 else {
             return
@@ -29,12 +30,11 @@ final class BudgetAlertService {
         
         let percentageUsed = (currentMonthlySpending / monthlyBudget) * 100
         
-        // Schedule alerts at 50%, 75%, 90%, and 100% of budget
+        // Schedule alerts at 70%, 90%, and 100% of budget.
         let thresholds: [(percentage: Double, title: String)] = [
             (100, "Budget Limit Reached"),
             (90, "Budget Warning"),
-            (75, "Budget Alert"),
-            (50, "Budget Milestone")
+            (70, "Budget Alert")
         ]
         
         for (threshold, title) in thresholds {
@@ -45,7 +45,8 @@ final class BudgetAlertService {
                     budget: monthlyBudget,
                     percentage: percentageUsed,
                     currencyCode: currencyCode,
-                    threshold: threshold
+                    threshold: threshold,
+                    projectedDaysToExceed: projectedDaysToExceed
                 )
             }
         }
@@ -57,7 +58,8 @@ final class BudgetAlertService {
         budget: Double,
         percentage: Double,
         currencyCode: String,
-        threshold: Double
+        threshold: Double,
+        projectedDaysToExceed: Int?
     ) {
         let content = UNMutableNotificationContent()
         content.title = title
@@ -69,7 +71,11 @@ final class BudgetAlertService {
         let spendingStr = currencyFormatter.string(from: NSNumber(value: currentSpending)) ?? "$\(currentSpending)"
         let budgetStr = currencyFormatter.string(from: NSNumber(value: budget)) ?? "$\(budget)"
         
-        content.body = "You've spent \(spendingStr) of \(budgetStr) (\(String(format: "%.0f", percentage))%)"
+        var body = "You've spent \(spendingStr) of \(budgetStr) (\(String(format: "%.0f", percentage))%)."
+        if let projectedDaysToExceed, projectedDaysToExceed > 0 {
+            body += " At this pace, you'll exceed budget in about \(projectedDaysToExceed) day(s)."
+        }
+        content.body = body
         content.sound = .default
         content.badge = NSNumber(value: 1)
         
@@ -102,8 +108,7 @@ final class BudgetAlertService {
     func clearBudgetAlerts() {
         UNUserNotificationCenter.current().removePendingNotificationRequests(
             withIdentifiers: [
-                budgetAlertIdentifier(for: 50),
-                budgetAlertIdentifier(for: 75),
+                budgetAlertIdentifier(for: 70),
                 budgetAlertIdentifier(for: 90),
                 budgetAlertIdentifier(for: 100)
             ]

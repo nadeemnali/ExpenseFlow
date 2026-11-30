@@ -178,9 +178,17 @@ struct DashboardView: View {
                     Text(expense.title)
                         .font(AppTheme.body(14))
                         .foregroundStyle(AppTheme.ink)
-                    Text(expense.date.dayLabel)
-                        .font(AppTheme.body(12))
-                        .foregroundStyle(AppTheme.ink.opacity(0.5))
+                    HStack(spacing: 6) {
+                        Text(expense.date.dayLabel)
+                            .font(AppTheme.body(12))
+                            .foregroundStyle(AppTheme.ink.opacity(0.5))
+
+                        if expense.receiptImageFileName != nil {
+                            Image(systemName: "paperclip")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(AppTheme.ink.opacity(0.5))
+                        }
+                    }
                 }
 
                 Spacer()

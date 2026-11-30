@@ -4,7 +4,7 @@ import Charts
 /// Advanced analytics screen with annual reports and trends
 struct AdvancedAnalyticsView: View {
     @ObservedObject var expenseStore: ExpenseStore
-    @StateObject private var analyticsService = AdvancedAnalyticsService()
+    private let analyticsService = AdvancedAnalyticsService()
     
     @State private var selectedYear = Calendar.current.component(.year, from: Date())
     @State private var showMonthComparison = false
@@ -334,9 +334,7 @@ struct AdvancedAnalyticsView: View {
 }
 
 #Preview {
-    @Previewable @State var expenseStore = ExpenseStore()
-    
     NavigationStack {
-        AdvancedAnalyticsView(expenseStore: expenseStore)
+        AdvancedAnalyticsView(expenseStore: ExpenseStore())
     }
 }

@@ -62,8 +62,7 @@ class BillOCRService {
         
         var vendor = extractVendor(from: lines)
         var amount = extractAmount(from: text)
-        var date = extractDate(from: text)
-        var description: String?
+        var parsedDate = extractDate(from: text)
         var confidence = 0.95
         
         if vendor.isEmpty {
@@ -76,8 +75,8 @@ class BillOCRService {
             confidence -= 0.3
         }
         
-        if date == Date(timeIntervalSince1970: 0) {
-            date = Date()
+        if parsedDate == nil {
+            parsedDate = Date()
             confidence -= 0.2
         }
         
@@ -86,8 +85,8 @@ class BillOCRService {
         return ParsedOCRData(
             vendor: vendor,
             amount: amount,
-            date: date,
-            description: description,
+            date: parsedDate ?? Date(),
+            description: nil,
             confidence: confidence
         )
     }
@@ -129,7 +128,7 @@ class BillOCRService {
         return 0
     }
     
-    private func extractDate(from text: String) -> Date {
+    private func extractDate(from text: String) -> Date? {
         let datePatterns = [
             "(\\d{1,2})[/-](\\d{1,2})[/-](\\d{2,4})",
             "(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[\\s,]+(\\d{1,2})[\\s,]+(\\d{4})"
@@ -147,7 +146,7 @@ class BillOCRService {
             }
         }
         
-        return Date()
+        return nil
     }
     
     private func parseDate(_ dateString: String) -> Date? {

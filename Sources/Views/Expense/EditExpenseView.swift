@@ -1,8 +1,11 @@
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
 
 struct EditExpenseView: View {
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var customCategoryStore: CustomCategoryStore
+    @EnvironmentObject private var settingsStore: SettingsStore
     @Environment(\.dismiss) private var dismiss
 
     let expense: Expense
@@ -14,6 +17,13 @@ struct EditExpenseView: View {
     @State private var date: Date = Date()
     @State private var notes: String = ""
     @State private var errorMessage: String = ""
+    @State private var receiptPickerItem: PhotosPickerItem?
+    @State private var selectedReceiptImage: UIImage?
+    @State private var removeExistingReceipt = false
+    @State private var showReceiptViewer = false
+    @State private var pdfDocument = PDFDocument(data: Data())
+    @State private var isExportingPDF = false
+    @State private var pdfFilename = "Expense"
 
     var body: some View {
         BackgroundView {
@@ -94,6 +104,8 @@ struct EditExpenseView: View {
                                 .background(AppTheme.cloud.opacity(0.9))
                                 .foregroundStyle(AppTheme.ink)
                                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                            receiptSection
                         }
                     }
 
@@ -123,7 +135,28 @@ struct EditExpenseView: View {
         }
         .navigationTitle("Edit Expense")
         .navigationBarTitleDisplayMode(.inline)
+        .fileExporter(
+            isPresented: $isExportingPDF,
+            document: pdfDocument,
+            contentType: .pdf,
+            defaultFilename: pdfFilename
+        ) { _ in }
         .onAppear(perform: loadExpense)
+        .onChange(of: receiptPickerItem) { newItem in
+            guard let newItem else { return }
+            Task {
+                if let data = try? await newItem.loadTransferable(type: Data.self),
+                   let image = UIImage(data: data) {
+                    await MainActor.run {
+                        selectedReceiptImage = image
+                        removeExistingReceipt = false
+                    }
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showReceiptViewer) {
+            receiptViewer
+        }
     }
 
     private func loadExpense() {
@@ -138,6 +171,14 @@ struct EditExpenseView: View {
         } else {
             selectedCustomCategory = nil
         }
+
+        if let fileName = expense.receiptImageFileName {
+            selectedReceiptImage = ImageStorageManager.shared.retrieveReceiptImage(fileName: fileName)
+        } else {
+            selectedReceiptImage = nil
+        }
+        receiptPickerItem = nil
+        removeExistingReceipt = false
     }
 
     private func updateExpense() {
@@ -152,6 +193,17 @@ struct EditExpenseView: View {
             return
         }
 
+        var receiptImageFileName = expense.receiptImageFileName
+        if removeExistingReceipt, let existingFileName = expense.receiptImageFileName {
+            ImageStorageManager.shared.deleteReceiptImage(fileName: existingFileName)
+            receiptImageFileName = nil
+        }
+
+        if let selectedReceiptImage,
+           let savedName = ImageStorageManager.shared.saveReceiptImage(selectedReceiptImage, for: expense.id) {
+            receiptImageFileName = savedName
+        }
+
         let updated = Expense(
             id: expense.id,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -160,10 +212,107 @@ struct EditExpenseView: View {
             customCategoryName: selectedCustomCategory?.name,
             customCategoryColorHex: selectedCustomCategory?.colorHex,
             date: date,
-            notes: notes
+            notes: notes,
+            receiptImageFileName: receiptImageFileName
         )
         expenseStore.updateExpense(updated)
         dismiss()
+    }
+
+    private var receiptSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Receipt")
+                .font(AppTheme.body(12))
+                .foregroundStyle(AppTheme.ink.opacity(0.6))
+
+            if let selectedReceiptImage {
+                Image(uiImage: selectedReceiptImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 140)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .onTapGesture {
+                        showReceiptViewer = true
+                    }
+            }
+
+            HStack(spacing: 10) {
+                PhotosPicker(selection: $receiptPickerItem, matching: .images) {
+                    Label(selectedReceiptImage == nil ? "Attach receipt" : "Replace receipt", systemImage: "photo")
+                        .font(AppTheme.body(13))
+                        .foregroundStyle(AppTheme.ocean)
+                }
+
+                if selectedReceiptImage != nil || expense.receiptImageFileName != nil {
+                    Button {
+                        exportExpenseAsPDF()
+                    } label: {
+                        Label("Export PDF", systemImage: "doc.richtext")
+                            .font(AppTheme.body(13))
+                            .foregroundStyle(AppTheme.ocean)
+                    }
+
+                    Button(role: .destructive) {
+                        selectedReceiptImage = nil
+                        receiptPickerItem = nil
+                        removeExistingReceipt = true
+                    } label: {
+                        Label("Remove", systemImage: "trash")
+                            .font(AppTheme.body(13))
+                    }
+                }
+            }
+        }
+    }
+
+    private var receiptViewer: some View {
+        ZStack(alignment: .topTrailing) {
+            Color.black.ignoresSafeArea()
+
+            if let selectedReceiptImage {
+                Image(uiImage: selectedReceiptImage)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
+            }
+
+            Button {
+                showReceiptViewer = false
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(20)
+            }
+        }
+    }
+
+    private func exportExpenseAsPDF() {
+        let currentExpense = Expense(
+            id: expense.id,
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            amount: Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? expense.amount,
+            category: selectedCategory,
+            customCategoryName: selectedCustomCategory?.name,
+            customCategoryColorHex: selectedCustomCategory?.colorHex,
+            date: date,
+            notes: notes
+        )
+
+        let data = ExpensePDFExporter.makePDF(
+            expense: currentExpense,
+            currencyCode: settingsStore.currencyCode,
+            receiptImage: selectedReceiptImage
+        )
+
+        pdfDocument = PDFDocument(data: data)
+        let safeTitle = currentExpense.title.replacingOccurrences(of: " ", with: "-")
+        let dateStamp = DateFormatter.localizedString(from: currentExpense.date, dateStyle: .short, timeStyle: .none)
+            .replacingOccurrences(of: "/", with: "-")
+        pdfFilename = "Expense-\(safeTitle)-\(dateStamp)"
+        isExportingPDF = true
     }
 }
 
@@ -171,4 +320,5 @@ struct EditExpenseView: View {
     EditExpenseView(expense: Expense(title: "Coffee", amount: 5, category: .food, date: Date()))
         .environmentObject(ExpenseStore())
         .environmentObject(CustomCategoryStore())
+        .environmentObject(SettingsStore())
 }

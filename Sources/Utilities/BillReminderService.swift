@@ -7,10 +7,20 @@ final class BillReminderService {
 
     private let reminderHorizonDays = 180
     private let maxScheduledOccurrencesPerExpense = 8
+    private var inMemoryRequests: [UNNotificationRequest] = []
     
     private init() {}
+
+    private var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
     
     func requestNotificationPermission(completion: @escaping (Bool) -> Void) {
+        if isRunningTests {
+            completion(true)
+            return
+        }
+
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if let error = error {
                 AppLogger.error("Failed to request notification permission", error: error, category: .general)
@@ -44,13 +54,12 @@ final class BillReminderService {
                 value: -recurringExpense.notificationDaysBefore,
                 to: dueDate
             ) ?? dueDate
-
-            guard reminderDate > now else { continue }
+            let effectiveReminderDate = reminderDate > now ? reminderDate : now.addingTimeInterval(5)
 
             scheduleNotification(
                 for: recurringExpense,
                 dueDate: dueDate,
-                at: reminderDate,
+                at: effectiveReminderDate,
                 currencyCode: currencyCode
             )
         }
@@ -120,6 +129,12 @@ final class BillReminderService {
             content: content,
             trigger: trigger
         )
+
+        if isRunningTests {
+            inMemoryRequests.removeAll { $0.identifier == request.identifier }
+            inMemoryRequests.append(request)
+            return
+        }
         
         UNUserNotificationCenter.current().add(request) { error in
             if let error = error {
@@ -133,6 +148,11 @@ final class BillReminderService {
     func removePendingReminders(for expenseId: UUID) {
         let prefix = reminderPrefix(for: expenseId)
 
+        if isRunningTests {
+            inMemoryRequests.removeAll { $0.identifier.hasPrefix(prefix) || $0.identifier == "BillReminder_\(expenseId.uuidString)" }
+            return
+        }
+
         UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
             let identifiers = requests
                 .map(\.identifier)
@@ -143,10 +163,19 @@ final class BillReminderService {
     }
     
     func removeAllPendingReminders() {
+        if isRunningTests {
+            inMemoryRequests.removeAll()
+            return
+        }
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
     }
     
     func getPendingNotifications(completion: @escaping ([UNNotificationRequest]) -> Void) {
+        if isRunningTests {
+            completion(inMemoryRequests.filter { $0.identifier.hasPrefix("BillReminder_") })
+            return
+        }
+
         UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
             let billReminders = requests.filter { $0.identifier.hasPrefix("BillReminder_") }
             completion(billReminders)

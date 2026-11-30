@@ -6,6 +6,9 @@ final class SettingsStore: ObservableObject {
     @Published var monthlyBudget: Double = 1200 {
         didSet { save() }
     }
+    @Published var monthlyIncome: Double = 0 {
+        didSet { save() }
+    }
     @Published var currencyCode: String = Locale.current.currency?.identifier ?? "USD" {
         didSet { save() }
     }
@@ -41,6 +44,7 @@ final class SettingsStore: ObservableObject {
     var snapshot: AppSettings {
         AppSettings(
             monthlyBudget: monthlyBudget,
+            monthlyIncome: monthlyIncome,
             currencyCode: currencyCode,
             notificationsEnabled: notificationsEnabled,
             budgetAlertsEnabled: budgetAlertsEnabled,
@@ -66,12 +70,13 @@ final class SettingsStore: ObservableObject {
                 throw SettingsError.invalidCurrency
             }
             
-        monthlyBudget = decoded.monthlyBudget
-        currencyCode = decoded.currencyCode
-        notificationsEnabled = decoded.notificationsEnabled
-        budgetAlertsEnabled = decoded.budgetAlertsEnabled
-        startOfWeek = decoded.startOfWeek
-        colorScheme = decoded.colorScheme
+            monthlyBudget = decoded.monthlyBudget
+            monthlyIncome = decoded.monthlyIncome
+            currencyCode = decoded.currencyCode
+            notificationsEnabled = decoded.notificationsEnabled
+            budgetAlertsEnabled = decoded.budgetAlertsEnabled
+            startOfWeek = decoded.startOfWeek
+            colorScheme = decoded.colorScheme
             
             AppLogger.log("Settings loaded successfully", category: .storage, level: .info)
         } catch {
@@ -83,6 +88,7 @@ final class SettingsStore: ObservableObject {
     func save() {
         let settings = AppSettings(
             monthlyBudget: monthlyBudget,
+            monthlyIncome: monthlyIncome,
             currencyCode: currencyCode,
             notificationsEnabled: notificationsEnabled,
             budgetAlertsEnabled: budgetAlertsEnabled,
@@ -104,6 +110,7 @@ final class SettingsStore: ObservableObject {
 
     func apply(_ settings: AppSettings) {
         monthlyBudget = settings.monthlyBudget
+        monthlyIncome = settings.monthlyIncome
         currencyCode = settings.currencyCode
         notificationsEnabled = settings.notificationsEnabled
         budgetAlertsEnabled = settings.budgetAlertsEnabled
@@ -128,6 +135,7 @@ final class SettingsStore: ObservableObject {
 
 struct AppSettings: Codable {
     let monthlyBudget: Double
+    let monthlyIncome: Double
     let currencyCode: String
     let notificationsEnabled: Bool
     let budgetAlertsEnabled: Bool
@@ -136,6 +144,7 @@ struct AppSettings: Codable {
 
     enum CodingKeys: String, CodingKey {
         case monthlyBudget
+        case monthlyIncome
         case currencyCode
         case notificationsEnabled
         case budgetAlertsEnabled
@@ -145,6 +154,7 @@ struct AppSettings: Codable {
 
     init(
         monthlyBudget: Double,
+        monthlyIncome: Double = 0,
         currencyCode: String,
         notificationsEnabled: Bool,
         budgetAlertsEnabled: Bool,
@@ -152,6 +162,7 @@ struct AppSettings: Codable {
         colorScheme: ColorSchemeOption
     ) {
         self.monthlyBudget = monthlyBudget
+        self.monthlyIncome = monthlyIncome
         self.currencyCode = currencyCode
         self.notificationsEnabled = notificationsEnabled
         self.budgetAlertsEnabled = budgetAlertsEnabled
@@ -162,6 +173,7 @@ struct AppSettings: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         monthlyBudget = try container.decode(Double.self, forKey: .monthlyBudget)
+        monthlyIncome = try container.decodeIfPresent(Double.self, forKey: .monthlyIncome) ?? 0
         currencyCode = try container.decode(String.self, forKey: .currencyCode)
         notificationsEnabled = try container.decode(Bool.self, forKey: .notificationsEnabled)
         budgetAlertsEnabled = try container.decodeIfPresent(Bool.self, forKey: .budgetAlertsEnabled) ?? true

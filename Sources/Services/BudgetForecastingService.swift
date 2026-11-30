@@ -1,3 +1,4 @@
+
 import Foundation
 
 /// Service for predicting budget and spending forecasts
@@ -130,7 +131,7 @@ class BudgetForecastingService {
         }
         
         for expense in currentExpenses {
-            let categoryName = expense.customCategoryName ?? expense.category.displayName
+            let categoryName = expense.customCategoryName ?? expense.category.label
             categoryExpenses[categoryName, default: []].append(expense)
         }
         
@@ -145,7 +146,7 @@ class BudgetForecastingService {
             
             let limit = categoryLimit[category] ?? Double.infinity
             let willExceed = predicted > limit
-            let percentOfLimit = (predicted / limit) * 100
+            let percentOfLimit = limit.isFinite && limit > 0 ? (predicted / limit) * 100 : 0
             
             forecasts.append(
                 CategoryForecast(

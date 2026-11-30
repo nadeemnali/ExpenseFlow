@@ -7,8 +7,6 @@ class AdvancedAnalyticsService {
     /// Calculate spending by category for a given year
     func categoryBreakdown(for year: Int, from expenses: [Expense]) -> [(category: String, amount: Double, percentage: Double)] {
         let calendar = Calendar.current
-        let startDate = calendar.date(from: DateComponents(year: year, month: 1, day: 1)) ?? Date()
-        let endDate = calendar.date(from: DateComponents(year: year, month: 12, day: 31)) ?? Date()
         
         let yearExpenses = expenses.filter { expense in
             let expenseYear = calendar.component(.year, from: expense.date)
@@ -19,7 +17,7 @@ class AdvancedAnalyticsService {
         var total = 0.0
         
         for expense in yearExpenses {
-            let categoryName = expense.customCategoryName ?? expense.category.displayName
+            let categoryName = expense.customCategoryName ?? expense.category.label
             categoryTotals[categoryName, default: 0] += expense.amount
             total += expense.amount
         }
@@ -71,8 +69,8 @@ class AdvancedAnalyticsService {
             let year = calendar.component(.year, from: expense.date)
             yearTotals[year, default: 0] += expense.amount
         }
-        
-        return yearTotals.sorted { $0.key > $1.key }
+
+        return yearTotals
     }
     
     /// Compare spending between two months
@@ -117,12 +115,12 @@ class AdvancedAnalyticsService {
         
         // Sum by category
         for expense in currentExpenses {
-            let category = expense.customCategoryName ?? expense.category.displayName
+            let category = expense.customCategoryName ?? expense.category.label
             categoryTrends[category, default: (0, 0)].current += expense.amount
         }
         
         for expense in previousExpenses {
-            let category = expense.customCategoryName ?? expense.category.displayName
+            let category = expense.customCategoryName ?? expense.category.label
             categoryTrends[category, default: (0, 0)].previous += expense.amount
         }
         

@@ -9,14 +9,16 @@ struct SettingsView: View {
     @EnvironmentObject private var premiumStore: PremiumFeatureStore
     @EnvironmentObject private var recurringExpenseStore: RecurringExpenseStore
     @EnvironmentObject private var customCategoryStore: CustomCategoryStore
+    @EnvironmentObject private var categorizationRuleStore: CategorizationRuleStore
 
     @State private var csvDocument = CSVDocument(text: "")
     @State private var isExportingCSV = false
     @State private var csvExportFilename = "ExpenseFlow-Expenses"
-    @State private var backupDocument = BackupDocument(package: BackupPackage(createdAt: Date(), expenses: [], recurringExpenses: [], settings: AppSettings(monthlyBudget: 0, currencyCode: "USD", notificationsEnabled: true, budgetAlertsEnabled: true, startOfWeek: .monday, colorScheme: .system), customCategories: []))
+    @State private var backupDocument = BackupDocument(package: BackupPackage(createdAt: Date(), expenses: [], recurringExpenses: [], settings: AppSettings(monthlyBudget: 0, monthlyIncome: 0, currencyCode: "USD", notificationsEnabled: true, budgetAlertsEnabled: true, startOfWeek: .monday, colorScheme: .system), customCategories: []))
     @State private var isExportingBackup = false
     @State private var backupExportFilename = "ExpenseFlow-Backup"
     @State private var isImportingBackup = false
+    @State private var isImportingCSV = false
     @State private var importMessage: String = ""
     @State private var showImportAlert = false
 
@@ -59,7 +61,13 @@ struct SettingsView: View {
         ) { result in
             handleBackupImport(result)
         }
-        .alert("Backup", isPresented: $showImportAlert) {
+        .fileImporter(
+            isPresented: $isImportingCSV,
+            allowedContentTypes: [.commaSeparatedText, .plainText]
+        ) { result in
+            handleCSVImport(result)
+        }
+        .alert("Import", isPresented: $showImportAlert) {
             Button("OK", role: .cancel) { }
         } message: {
             Text(importMessage)
@@ -109,9 +117,23 @@ struct SettingsView: View {
                 }
 
                 NavigationLink {
+                    FinancialInsightsView()
+                } label: {
+                    settingsLinkRow(title: "Insights center", subtitle: "Forecasts, goals, and weekly feed", systemImage: "lightbulb.max")
+                }
+
+                NavigationLink {
                     CategoryManagerView()
                 } label: {
                     settingsLinkRow(title: "Custom categories", subtitle: "Add your own labels", systemImage: "tag.fill")
+                }
+
+                NavigationLink {
+                    CategorizationRulesView()
+                        .environmentObject(categorizationRuleStore)
+                        .environmentObject(expenseStore)
+                } label: {
+                    settingsLinkRow(title: "Category rules", subtitle: "Auto-categorize and bulk-apply", systemImage: "wand.and.stars")
                 }
             }
         }
@@ -129,6 +151,19 @@ struct SettingsView: View {
                         .foregroundStyle(AppTheme.ink.opacity(0.6))
 
                     TextField("Budget", value: $settingsStore.monthlyBudget, formatter: Formatters.number)
+                        .keyboardType(.decimalPad)
+                        .padding(12)
+                        .background(AppTheme.cloud.opacity(0.9))
+                        .foregroundStyle(AppTheme.ink)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Monthly income")
+                        .font(AppTheme.body(12))
+                        .foregroundStyle(AppTheme.ink.opacity(0.6))
+
+                    TextField("Income", value: $settingsStore.monthlyIncome, formatter: Formatters.number)
                         .keyboardType(.decimalPad)
                         .padding(12)
                         .background(AppTheme.cloud.opacity(0.9))
@@ -247,6 +282,16 @@ struct SettingsView: View {
                         .foregroundStyle(AppTheme.ocean)
                     }
 
+                    Button(action: { isImportingCSV = true }) {
+                        HStack {
+                            Image(systemName: "tablecells.badge.ellipsis")
+                            Text("Import CSV")
+                        }
+                        .font(AppTheme.body(13))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(AppTheme.ocean)
+                    }
+
                     Button("Load sample") {
                         expenseStore.resetToSample()
                     }
@@ -328,6 +373,13 @@ struct SettingsView: View {
 
                 let data = try Data(contentsOf: url)
                 let decoded = try JSONDecoder().decode(BackupPackage.self, from: data)
+
+                guard decoded.schemaVersion <= 1 else {
+                    importMessage = "This backup was created by a newer app version and is not supported yet."
+                    showImportAlert = true
+                    return
+                }
+
                 expenseStore.replaceAll(decoded.expenses)
                 recurringExpenseStore.replaceAll(decoded.recurringExpenses)
                 settingsStore.apply(decoded.settings)
@@ -339,6 +391,31 @@ struct SettingsView: View {
         case .failure(let error):
             importMessage = "Failed to import backup: \(error.localizedDescription)"
         }
+        showImportAlert = true
+    }
+
+    private func handleCSVImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            do {
+                let hasAccess = url.startAccessingSecurityScopedResource()
+                defer {
+                    if hasAccess {
+                        url.stopAccessingSecurityScopedResource()
+                    }
+                }
+
+                let data = try Data(contentsOf: url)
+                let imported = try CSVImporter.parseExpenses(from: data)
+                expenseStore.addExpenses(imported)
+                importMessage = "Imported \(imported.count) expense(s) from CSV."
+            } catch {
+                importMessage = "Failed to import CSV: \(error.localizedDescription)"
+            }
+        case .failure(let error):
+            importMessage = "Failed to import CSV: \(error.localizedDescription)"
+        }
+
         showImportAlert = true
     }
 

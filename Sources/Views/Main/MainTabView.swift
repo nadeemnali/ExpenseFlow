@@ -23,6 +23,13 @@ struct MainTabView: View {
             .tabItem {
                 Label("History", systemImage: "chart.bar.xaxis")
             }
+
+            NavigationStack {
+                FinancialInsightsView()
+            }
+            .tabItem {
+                Label("Insights", systemImage: "lightbulb.max")
+            }
             
             NavigationStack {
                 RecurringExpensesView()

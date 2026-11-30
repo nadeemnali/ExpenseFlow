@@ -91,11 +91,13 @@ struct RecurringExpense: Identifiable, Codable, Hashable {
     }
     
     func nextDueDate() -> Date {
-        let today = Date()
-        var currentDate = startDate
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        var currentDate = calendar.startOfDay(for: startDate)
         
         while currentDate < today {
             currentDate = frequency.nextDate(after: currentDate)
+            currentDate = calendar.startOfDay(for: currentDate)
         }
         
         if let endDate = endDate, currentDate > endDate {

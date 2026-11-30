@@ -101,8 +101,10 @@ final class AdvancedAnalyticsServiceTests: XCTestCase {
         XCTAssertTrue(result.allSatisfy { $0.trend > 0 })
         
         // Should be sorted by trend descending
-        for i in 0..<result.count - 1 {
-            XCTAssertGreaterThanOrEqual(result[i].trend, result[i + 1].trend)
+        if result.count > 1 {
+            for i in 0..<(result.count - 1) {
+                XCTAssertGreaterThanOrEqual(result[i].trend, result[i + 1].trend)
+            }
         }
     }
     
@@ -127,8 +129,8 @@ final class AdvancedAnalyticsServiceTests: XCTestCase {
         for month in 1...12 {
             for day in 1...5 {
                 let date = calendar.date(from: DateComponents(year: 2024, month: month, day: day)) ?? Date()
-                let categories: [ExpenseCategory] = [.Food, .Transport, .Health, .Entertainment, .Shopping]
-                let category = categories.randomElement() ?? .Food
+                let categories: [ExpenseCategory] = [.food, .transport, .health, .entertainment, .shopping]
+                let category = categories.randomElement() ?? .food
                 
                 let expense = Expense(
                     title: "Test Expense",

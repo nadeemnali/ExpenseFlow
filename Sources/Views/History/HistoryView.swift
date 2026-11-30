@@ -11,6 +11,9 @@ struct HistoryView: View {
     @State private var selectedFilter: CategoryFilter = .all
     @State private var sortOption: SortOption = .dateDesc
     @State private var selectedExpense: Expense?
+    @State private var bulkCategory: ExpenseCategory = .other
+    @State private var bulkResultMessage: String = ""
+    @State private var showBulkResultAlert = false
 
     var body: some View {
         BackgroundView {
@@ -70,6 +73,11 @@ struct HistoryView: View {
             NavigationStack {
                 EditExpenseView(expense: expense)
             }
+        }
+        .alert("Bulk Update", isPresented: $showBulkResultAlert) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(bulkResultMessage)
         }
     }
 
@@ -152,6 +160,42 @@ struct HistoryView: View {
                                 .foregroundStyle(AppTheme.ink.opacity(0.6))
                         }
                     }
+                }
+
+                HStack {
+                    Text("Bulk")
+                        .font(AppTheme.body(12))
+                        .foregroundStyle(AppTheme.ink.opacity(0.6))
+
+                    Spacer()
+
+                    Menu {
+                        ForEach(ExpenseCategory.allCases) { category in
+                            Button(category.label) {
+                                bulkCategory = category
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(bulkCategory.label)
+                                .font(AppTheme.body(13))
+                                .foregroundStyle(AppTheme.ink)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(AppTheme.ink.opacity(0.6))
+                        }
+                    }
+
+                    Button("Apply") {
+                        let ids = Set(monthItems.map(\.id))
+                        let changed = expenseStore.bulkRecategorize(expenseIDs: ids, to: bulkCategory)
+                        bulkResultMessage = changed == 0
+                            ? "No matching expenses were updated."
+                            : "Updated \(changed) expense(s) to \(bulkCategory.label)."
+                        showBulkResultAlert = true
+                    }
+                    .font(AppTheme.body(12))
+                    .foregroundStyle(AppTheme.ocean)
                 }
             }
         }
@@ -261,9 +305,17 @@ struct HistoryView: View {
                     Text(expense.title)
                         .font(AppTheme.body(14))
                         .foregroundStyle(AppTheme.ink)
-                    Text(expense.date.dayLabel)
-                        .font(AppTheme.body(12))
-                        .foregroundStyle(AppTheme.ink.opacity(0.5))
+                    HStack(spacing: 6) {
+                        Text(expense.date.dayLabel)
+                            .font(AppTheme.body(12))
+                            .foregroundStyle(AppTheme.ink.opacity(0.5))
+
+                        if expense.receiptImageFileName != nil {
+                            Image(systemName: "paperclip")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(AppTheme.ink.opacity(0.5))
+                        }
+                    }
                 }
 
                 Spacer()

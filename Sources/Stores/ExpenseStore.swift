@@ -66,7 +66,18 @@ final class ExpenseStore: ObservableObject {
         save()
     }
 
+    func addExpenses(_ newExpenses: [Expense]) {
+        let valid = newExpenses.filter { $0.amount > 0 }
+        guard !valid.isEmpty else { return }
+        expenses = (valid + expenses).sorted(by: { $0.date > $1.date })
+        save()
+    }
+
     func deleteExpense(id: UUID) {
+        if let existing = expenses.first(where: { $0.id == id }),
+           let receiptImageFileName = existing.receiptImageFileName {
+            ImageStorageManager.shared.deleteReceiptImage(fileName: receiptImageFileName)
+        }
         expenses.removeAll { $0.id == id }
         save()
     }
@@ -76,8 +87,55 @@ final class ExpenseStore: ObservableObject {
             AppLogger.log("Failed to update expense: not found", category: .storage, level: .default)
             return
         }
+
+        if let oldFileName = expenses[index].receiptImageFileName,
+           oldFileName != updated.receiptImageFileName {
+            ImageStorageManager.shared.deleteReceiptImage(fileName: oldFileName)
+        }
+
         expenses[index] = updated
         save()
+    }
+
+    func bulkRecategorize(expenseIDs: Set<UUID>, to category: ExpenseCategory) -> Int {
+        guard !expenseIDs.isEmpty else { return 0 }
+        var changed = 0
+        for index in expenses.indices {
+            guard expenseIDs.contains(expenses[index].id) else { continue }
+            if expenses[index].category != category || expenses[index].customCategoryName != nil {
+                expenses[index].category = category
+                expenses[index].customCategoryName = nil
+                expenses[index].customCategoryColorHex = nil
+                changed += 1
+            }
+        }
+        if changed > 0 {
+            save()
+        }
+        return changed
+    }
+
+    func applyCategorizationRules(_ rules: [CategorizationRule]) -> Int {
+        guard !rules.isEmpty else { return 0 }
+
+        var changed = 0
+        for index in expenses.indices {
+            let lowerTitle = expenses[index].title.lowercased()
+            guard let matchedRule = rules.first(where: { lowerTitle.contains($0.keyword.lowercased()) }) else {
+                continue
+            }
+            if expenses[index].category != matchedRule.targetCategory || expenses[index].customCategoryName != nil {
+                expenses[index].category = matchedRule.targetCategory
+                expenses[index].customCategoryName = nil
+                expenses[index].customCategoryColorHex = nil
+                changed += 1
+            }
+        }
+
+        if changed > 0 {
+            save()
+        }
+        return changed
     }
 
     func dailyTotal(for date: Date) -> Double {
@@ -199,18 +257,27 @@ final class ExpenseStore: ObservableObject {
     }
 
     func resetToSample() {
+        deleteReceiptImages(for: expenses)
         expenses = ExpenseStore.sample
         save()
         AppLogger.log("Reset expenses to sample data", category: .storage, level: .info)
     }
 
     func clearAll() {
+        deleteReceiptImages(for: expenses)
         expenses = []
         save()
         AppLogger.log("Cleared all expenses", category: .storage, level: .info)
     }
 
     func replaceAll(_ expenses: [Expense]) {
+        let oldFileNames = Set(self.expenses.compactMap(\.receiptImageFileName))
+        let newFileNames = Set(expenses.compactMap(\.receiptImageFileName))
+        let removedFileNames = oldFileNames.subtracting(newFileNames)
+        for fileName in removedFileNames {
+            ImageStorageManager.shared.deleteReceiptImage(fileName: fileName)
+        }
+
         self.expenses = expenses.sorted(by: { $0.date > $1.date })
         save()
         AppLogger.log("Replaced expenses from backup", category: .storage, level: .info)
@@ -266,6 +333,12 @@ final class ExpenseStore: ObservableObject {
             existing.category == expense.category &&
             existing.notes == expense.notes &&
             calendar.isDate(existing.date, inSameDayAs: expense.date)
+        }
+    }
+
+    private func deleteReceiptImages(for expenses: [Expense]) {
+        for fileName in expenses.compactMap(\ .receiptImageFileName) {
+            ImageStorageManager.shared.deleteReceiptImage(fileName: fileName)
         }
     }
 
