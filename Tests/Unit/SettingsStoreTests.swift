@@ -35,6 +35,10 @@ final class SettingsStoreTests: XCTestCase {
     func testDefaultNotificationsEnabled() {
         XCTAssertTrue(sut.notificationsEnabled)
     }
+
+    func testDefaultCloudSyncDisabled() {
+        XCTAssertFalse(sut.cloudSyncEnabled)
+    }
     
     func testDefaultWeekStart() {
         XCTAssertEqual(sut.startOfWeek, .monday)
@@ -90,6 +94,14 @@ final class SettingsStoreTests: XCTestCase {
         sut.notificationsEnabled = true
         XCTAssertTrue(sut.notificationsEnabled)
     }
+
+    func testCloudSyncCanBeToggled() {
+        sut.cloudSyncEnabled = true
+        XCTAssertTrue(sut.cloudSyncEnabled)
+
+        sut.cloudSyncEnabled = false
+        XCTAssertFalse(sut.cloudSyncEnabled)
+    }
     
     // MARK: - Week Start Tests
     
@@ -132,6 +144,7 @@ final class SettingsStoreTests: XCTestCase {
         sut.monthlyIncome = 4500
         sut.currencyCode = "EUR"
         sut.notificationsEnabled = false
+        sut.cloudSyncEnabled = true
         
         // Create new instance to test persistence
         let newStore = SettingsStore()
@@ -140,6 +153,7 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(newStore.monthlyIncome, 4500)
         XCTAssertEqual(newStore.currencyCode, "EUR")
         XCTAssertFalse(newStore.notificationsEnabled)
+        XCTAssertTrue(newStore.cloudSyncEnabled)
     }
     
     func testMultipleSettingsChangedSimultaneously() {

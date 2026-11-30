@@ -33,6 +33,10 @@ final class SavingsGoalStore: ObservableObject {
         goals.removeAll { $0.id == goalId }
     }
 
+    func replaceAll(_ newGoals: [SavingsGoal]) {
+        goals = newGoals.sorted { $0.createdAt > $1.createdAt }
+    }
+
     private func load() {
         guard let data = UserDefaults.standard.data(forKey: storageKey) else { return }
         guard let decoded = try? JSONDecoder().decode([SavingsGoal].self, from: data) else { return }

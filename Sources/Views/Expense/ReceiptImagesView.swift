@@ -78,12 +78,19 @@ struct ReceiptImagesView: View {
         )
         .onChange(of: selectedItem?.itemIdentifier) { _ in
             Task {
-                if let item = selectedItem,
-                   let data = try await item.loadTransferable(type: Data.self),
-                   let uiImage = UIImage(data: data) {
+                defer { selectedItem = nil }
+
+                guard let item = selectedItem else { return }
+
+                do {
+                    guard let data = try await item.loadTransferable(type: Data.self),
+                          let uiImage = UIImage(data: data) else {
+                        return
+                    }
                     _ = imageStorageManager.saveReceiptImage(uiImage, for: expenseId)
+                } catch {
+                    AppLogger.error("Failed to load receipt image from picker", error: error, category: .ui)
                 }
-                selectedItem = nil
             }
         }
         .alert("Delete Image?", isPresented: $showDeleteConfirmation) {

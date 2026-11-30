@@ -237,6 +237,12 @@ struct SettingsView: View {
                         .font(AppTheme.body(14))
                 }
                 .tint(AppTheme.ocean)
+
+                Toggle(isOn: $settingsStore.cloudSyncEnabled) {
+                    Text("iCloud sync")
+                        .font(AppTheme.body(14))
+                }
+                .tint(AppTheme.ocean)
             }
         }
     }

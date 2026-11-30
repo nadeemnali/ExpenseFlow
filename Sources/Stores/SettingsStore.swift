@@ -18,6 +18,9 @@ final class SettingsStore: ObservableObject {
     @Published var budgetAlertsEnabled: Bool = true {
         didSet { save() }
     }
+    @Published var cloudSyncEnabled: Bool = false {
+        didSet { save() }
+    }
     @Published var startOfWeek: WeekStart = .monday {
         didSet { save() }
     }
@@ -48,6 +51,7 @@ final class SettingsStore: ObservableObject {
             currencyCode: currencyCode,
             notificationsEnabled: notificationsEnabled,
             budgetAlertsEnabled: budgetAlertsEnabled,
+            cloudSyncEnabled: cloudSyncEnabled,
             startOfWeek: startOfWeek,
             colorScheme: colorScheme
         )
@@ -75,6 +79,7 @@ final class SettingsStore: ObservableObject {
             currencyCode = decoded.currencyCode
             notificationsEnabled = decoded.notificationsEnabled
             budgetAlertsEnabled = decoded.budgetAlertsEnabled
+            cloudSyncEnabled = decoded.cloudSyncEnabled
             startOfWeek = decoded.startOfWeek
             colorScheme = decoded.colorScheme
             
@@ -92,6 +97,7 @@ final class SettingsStore: ObservableObject {
             currencyCode: currencyCode,
             notificationsEnabled: notificationsEnabled,
             budgetAlertsEnabled: budgetAlertsEnabled,
+            cloudSyncEnabled: cloudSyncEnabled,
             startOfWeek: startOfWeek,
             colorScheme: colorScheme
         )
@@ -114,6 +120,7 @@ final class SettingsStore: ObservableObject {
         currencyCode = settings.currencyCode
         notificationsEnabled = settings.notificationsEnabled
         budgetAlertsEnabled = settings.budgetAlertsEnabled
+        cloudSyncEnabled = settings.cloudSyncEnabled
         startOfWeek = settings.startOfWeek
         colorScheme = settings.colorScheme
     }
@@ -133,12 +140,13 @@ final class SettingsStore: ObservableObject {
     }
 }
 
-struct AppSettings: Codable {
+struct AppSettings: Codable, Equatable {
     let monthlyBudget: Double
     let monthlyIncome: Double
     let currencyCode: String
     let notificationsEnabled: Bool
     let budgetAlertsEnabled: Bool
+    let cloudSyncEnabled: Bool
     let startOfWeek: WeekStart
     let colorScheme: ColorSchemeOption
 
@@ -148,6 +156,7 @@ struct AppSettings: Codable {
         case currencyCode
         case notificationsEnabled
         case budgetAlertsEnabled
+        case cloudSyncEnabled
         case startOfWeek
         case colorScheme
     }
@@ -158,6 +167,7 @@ struct AppSettings: Codable {
         currencyCode: String,
         notificationsEnabled: Bool,
         budgetAlertsEnabled: Bool,
+        cloudSyncEnabled: Bool = false,
         startOfWeek: WeekStart,
         colorScheme: ColorSchemeOption
     ) {
@@ -166,6 +176,7 @@ struct AppSettings: Codable {
         self.currencyCode = currencyCode
         self.notificationsEnabled = notificationsEnabled
         self.budgetAlertsEnabled = budgetAlertsEnabled
+        self.cloudSyncEnabled = cloudSyncEnabled
         self.startOfWeek = startOfWeek
         self.colorScheme = colorScheme
     }
@@ -177,6 +188,7 @@ struct AppSettings: Codable {
         currencyCode = try container.decode(String.self, forKey: .currencyCode)
         notificationsEnabled = try container.decode(Bool.self, forKey: .notificationsEnabled)
         budgetAlertsEnabled = try container.decodeIfPresent(Bool.self, forKey: .budgetAlertsEnabled) ?? true
+        cloudSyncEnabled = try container.decodeIfPresent(Bool.self, forKey: .cloudSyncEnabled) ?? false
         startOfWeek = try container.decode(WeekStart.self, forKey: .startOfWeek)
         colorScheme = try container.decode(ColorSchemeOption.self, forKey: .colorScheme)
     }

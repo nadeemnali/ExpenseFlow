@@ -28,6 +28,10 @@ final class CategorizationRuleStore: ObservableObject {
         rules.removeAll { $0.id == id }
     }
 
+    func replaceAll(_ newRules: [CategorizationRule]) {
+        rules = newRules.sorted { $0.createdAt > $1.createdAt }
+    }
+
     func matchingCategory(for title: String) -> ExpenseCategory? {
         let lower = title.lowercased()
         return rules.first(where: { lower.contains($0.keyword.lowercased()) })?.targetCategory

@@ -18,7 +18,7 @@ struct FinancialInsightsView: View {
         BackgroundView {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
-                    SectionHeader(title: "Insights", subtitle: "Forecasts, goals, and automation")
+                    SectionHeader(title: "Insights", subtitle: "Your month at a glance")
 
                     cashflowCard
                     budgetPlannerCard
@@ -41,6 +41,15 @@ struct FinancialInsightsView: View {
 
     private var monthlyNet: Double {
         settingsStore.monthlyIncome - monthlySpend
+    }
+
+    private var budgetUsageRatio: Double {
+        guard settingsStore.monthlyBudget > 0 else { return 0 }
+        return monthlySpend / settingsStore.monthlyBudget
+    }
+
+    private var budgetUsagePercent: Int {
+        Int((budgetUsageRatio * 100).rounded())
     }
 
     private var projectedRunoutDate: Date? {
@@ -85,15 +94,21 @@ struct FinancialInsightsView: View {
 
     private var cashflowCard: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Cashflow", subtitle: "Income vs spending this month")
-
+            VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    metricColumn(label: "Income", value: currency(settingsStore.monthlyIncome), color: AppTheme.teal)
+                    Label("Cashflow", systemImage: "chart.line.uptrend.xyaxis")
+                        .font(AppTheme.body(13))
+                        .foregroundStyle(AppTheme.ink.opacity(0.7))
                     Spacer()
-                    metricColumn(label: "Spent", value: currency(monthlySpend), color: AppTheme.coral)
-                    Spacer()
-                    metricColumn(label: "Net", value: currency(monthlyNet), color: monthlyNet >= 0 ? AppTheme.ocean : AppTheme.coral)
+                    Text("This month")
+                        .font(AppTheme.body(11))
+                        .foregroundStyle(AppTheme.ink.opacity(0.5))
+                }
+
+                HStack(spacing: 10) {
+                    insightMetricTile(icon: "arrow.down.circle.fill", label: "Income", value: currency(settingsStore.monthlyIncome), tint: AppTheme.teal)
+                    insightMetricTile(icon: "arrow.up.circle.fill", label: "Spent", value: currency(monthlySpend), tint: AppTheme.coral)
+                    insightMetricTile(icon: monthlyNet >= 0 ? "checkmark.seal.fill" : "exclamationmark.triangle.fill", label: "Net", value: currency(monthlyNet), tint: monthlyNet >= 0 ? AppTheme.ocean : AppTheme.coral)
                 }
             }
         }
@@ -102,31 +117,35 @@ struct FinancialInsightsView: View {
     private var budgetPlannerCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "Budget planner", subtitle: "Safe-to-spend + what-if")
-
-                Text("Safe to spend daily: \(currency(safeToSpendPerDay))")
-                    .font(AppTheme.body(13))
-                    .foregroundStyle(AppTheme.ink)
-
-                if let projectedRunoutDate {
-                    Text("Projected budget runout: \(projectedRunoutDate.dayLabel)")
-                        .font(AppTheme.body(12))
-                        .foregroundStyle(AppTheme.ink.opacity(0.65))
-                } else {
-                    Text("Not enough data to estimate budget runout yet.")
-                        .font(AppTheme.body(12))
-                        .foregroundStyle(AppTheme.ink.opacity(0.65))
+                HStack {
+                    Label("Budget plan", systemImage: "gauge.with.dots.needle.67percent")
+                        .font(AppTheme.body(13))
+                        .foregroundStyle(AppTheme.ink.opacity(0.7))
+                    Spacer()
+                    Text("\(budgetUsagePercent)% used")
+                        .font(AppTheme.body(11))
+                        .foregroundStyle(AppTheme.ink.opacity(0.6))
                 }
 
+                ProgressView(value: min(max(budgetUsageRatio, 0), 1))
+                    .tint(budgetUsageRatio > 1 ? AppTheme.coral : AppTheme.teal)
+
+                HStack(spacing: 10) {
+                    budgetInfoChip(title: "Safe/day", value: currency(safeToSpendPerDay), icon: "calendar", tint: AppTheme.ocean)
+                    budgetInfoChip(title: "Runout", value: runoutLabel, icon: "clock", tint: AppTheme.coral)
+                }
+
+                Divider()
+
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Reduce discretionary spend by \(Int(discretionaryReduction))%")
+                    Text("What-if: cut flexible spend by \(Int(discretionaryReduction))%")
                         .font(AppTheme.body(12))
                         .foregroundStyle(AppTheme.ink.opacity(0.7))
 
                     Slider(value: $discretionaryReduction, in: 0...40, step: 1)
                         .tint(AppTheme.ocean)
 
-                    Text("Estimated monthly savings: \(currency(projectedSavingsWithReduction))")
+                    Label("Potential savings: \(currency(projectedSavingsWithReduction))", systemImage: "sparkles")
                         .font(AppTheme.body(12))
                         .foregroundStyle(AppTheme.ocean)
                 }
@@ -136,16 +155,21 @@ struct FinancialInsightsView: View {
 
     private var subscriptionsCard: some View {
         GlassCard {
-            VStack(alignment: .leading, spacing: 10) {
-                SectionHeader(title: "Subscription detection", subtitle: "Potential recurring charges")
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Subscription hints", systemImage: "creditcard.and.123")
+                    .font(AppTheme.body(13))
+                    .foregroundStyle(AppTheme.ink.opacity(0.7))
 
                 if subscriptionCandidates.isEmpty {
-                    Text("No recurring candidates detected yet.")
-                        .font(AppTheme.body(12))
+                    Text("No likely subscriptions found yet")
+                        .font(AppTheme.body(11))
                         .foregroundStyle(AppTheme.ink.opacity(0.6))
                 } else {
                     ForEach(subscriptionCandidates.prefix(4)) { candidate in
-                        HStack {
+                        HStack(spacing: 10) {
+                            Image(systemName: "repeat.circle.fill")
+                                .foregroundStyle(AppTheme.ocean)
+
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(candidate.title)
                                     .font(AppTheme.body(13))
@@ -160,8 +184,9 @@ struct FinancialInsightsView: View {
                             Button("Track") {
                                 recurringExpenseStore.add(candidate.asRecurringExpense())
                             }
+                            .buttonStyle(.bordered)
+                            .tint(AppTheme.ocean)
                             .font(AppTheme.body(12))
-                            .foregroundStyle(AppTheme.ocean)
                         }
                     }
                 }
@@ -172,7 +197,9 @@ struct FinancialInsightsView: View {
     private var goalsCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "Savings goals", subtitle: "Goal-based planning")
+                Label("Savings goals", systemImage: "target")
+                    .font(AppTheme.body(13))
+                    .foregroundStyle(AppTheme.ink.opacity(0.7))
 
                 HStack(spacing: 8) {
                     TextField("Goal name", text: $goalName)
@@ -201,7 +228,7 @@ struct FinancialInsightsView: View {
                 .buttonStyle(PrimaryButtonStyle())
 
                 if savingsGoalStore.goals.isEmpty {
-                    Text("No goals yet.")
+                    Text("Add a goal to track progress")
                         .font(AppTheme.body(12))
                         .foregroundStyle(AppTheme.ink.opacity(0.6))
                 } else {
@@ -219,7 +246,7 @@ struct FinancialInsightsView: View {
                             ProgressView(value: goal.progress)
                                 .tint(AppTheme.teal)
 
-                            Text("Remaining: \(currency(goal.remainingAmount))")
+                            Text("\(currency(goal.remainingAmount)) left")
                                 .font(AppTheme.body(11))
                                 .foregroundStyle(AppTheme.ink.opacity(0.6))
                         }
@@ -232,32 +259,73 @@ struct FinancialInsightsView: View {
     private var weeklyInsightsCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: 8) {
-                SectionHeader(title: "Insights feed", subtitle: "Weekly highlights")
+                Label("Quick insights", systemImage: "lightbulb.max")
+                    .font(AppTheme.body(13))
+                    .foregroundStyle(AppTheme.ink.opacity(0.7))
 
-                ForEach(weeklyInsights) { insight in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(insight.title)
-                            .font(AppTheme.body(13))
-                            .foregroundStyle(AppTheme.ink)
-                        Text(insight.detail)
-                            .font(AppTheme.body(11))
-                            .foregroundStyle(AppTheme.ink.opacity(0.65))
+                if weeklyInsights.isEmpty {
+                    Text("No highlights yet")
+                        .font(AppTheme.body(11))
+                        .foregroundStyle(AppTheme.ink.opacity(0.6))
+                } else {
+                    ForEach(weeklyInsights.prefix(4)) { insight in
+                        HStack(spacing: 8) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 12))
+                                .foregroundStyle(AppTheme.ocean)
+                            Text(insight.title)
+                                .font(AppTheme.body(12))
+                                .foregroundStyle(AppTheme.ink)
+                                .lineLimit(2)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 2)
                     }
-                    .padding(.vertical, 2)
                 }
             }
         }
     }
 
-    private func metricColumn(label: String, value: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+    private var runoutLabel: String {
+        guard let projectedRunoutDate else { return "On track" }
+        let days = Calendar.current.dateComponents([.day], from: Date(), to: projectedRunoutDate).day ?? 0
+        if days <= 0 { return "Reached" }
+        return "\(days)d"
+    }
+
+    private func insightMetricTile(icon: String, label: String, value: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
             Text(label)
-                .font(AppTheme.body(11))
+                .font(AppTheme.body(10))
                 .foregroundStyle(AppTheme.ink.opacity(0.6))
             Text(value)
-                .font(AppTheme.title(16))
-                .foregroundStyle(color)
+                .font(AppTheme.body(12))
+                .fontWeight(.semibold)
+                .foregroundStyle(AppTheme.ink)
+                .lineLimit(1)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(AppTheme.cloud.opacity(0.6))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func budgetInfoChip(title: String, value: String, icon: String, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(title, systemImage: icon)
+                .font(AppTheme.body(10))
+                .foregroundStyle(AppTheme.ink.opacity(0.6))
+            Text(value)
+                .font(AppTheme.body(12))
+                .fontWeight(.semibold)
+                .foregroundStyle(tint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(AppTheme.cloud.opacity(0.6))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 
     private func currency(_ value: Double) -> String {

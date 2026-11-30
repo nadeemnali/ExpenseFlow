@@ -2,6 +2,12 @@ import SwiftUI
 import PhotosUI
 
 struct AddExpenseView: View {
+    private enum Field: Hashable {
+        case title
+        case amount
+        case notes
+    }
+
     @EnvironmentObject private var expenseStore: ExpenseStore
     @EnvironmentObject private var premiumStore: PremiumFeatureStore
     @EnvironmentObject private var settingsStore: SettingsStore
@@ -20,6 +26,7 @@ struct AddExpenseView: View {
     @State private var showBillScanner: Bool = false
     @State private var receiptPickerItem: PhotosPickerItem?
     @State private var selectedReceiptImage: UIImage?
+    @FocusState private var focusedField: Field?
 
     var body: some View {
         BackgroundView {
@@ -31,6 +38,7 @@ struct AddExpenseView: View {
                     GlassCard {
                         VStack(spacing: 16) {
                             TextField("Title", text: $title)
+                                .focused($focusedField, equals: .title)
                                 .padding(12)
                                 .background(AppTheme.cloud.opacity(0.9))
                                 .foregroundStyle(AppTheme.ink)
@@ -38,6 +46,7 @@ struct AddExpenseView: View {
 
                             TextField("Amount", text: $amountText)
                                 .keyboardType(.decimalPad)
+                                .focused($focusedField, equals: .amount)
                                 .padding(12)
                                 .background(AppTheme.cloud.opacity(0.9))
                                 .foregroundStyle(AppTheme.ink)
@@ -97,6 +106,7 @@ struct AddExpenseView: View {
 
                             TextField("Notes (optional)", text: $notes, axis: .vertical)
                                 .lineLimit(2...4)
+                                .focused($focusedField, equals: .notes)
                                 .padding(12)
                                 .background(AppTheme.cloud.opacity(0.9))
                                 .foregroundStyle(AppTheme.ink)
@@ -121,6 +131,11 @@ struct AddExpenseView: View {
                 .padding(.vertical, 24)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                focusedField = nil
+            }
+            .scrollDismissesKeyboard(.interactively)
             .tabBarPadding()
         }
         .navigationTitle("Add Expense")
