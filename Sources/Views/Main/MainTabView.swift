@@ -25,6 +25,20 @@ struct MainTabView: View {
             }
 
             NavigationStack {
+                FinancialInsightsView()
+            }
+            .tabItem {
+                Label("Insights", systemImage: "lightbulb.max")
+            }
+            
+            NavigationStack {
+                RecurringExpensesView()
+            }
+            .tabItem {
+                Label("Recurring", systemImage: "repeat")
+            }
+
+            NavigationStack {
                 SettingsView()
             }
             .tabItem {

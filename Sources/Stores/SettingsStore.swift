@@ -3,11 +3,30 @@ import Combine
 import os.log
 
 final class SettingsStore: ObservableObject {
-    @Published var monthlyBudget: Double = 1200
-    @Published var currencyCode: String = Locale.current.currency?.identifier ?? "USD"
-    @Published var notificationsEnabled: Bool = true
-    @Published var startOfWeek: WeekStart = .monday
-    @Published var colorScheme: ColorSchemeOption = .system
+    @Published var monthlyBudget: Double = 1200 {
+        didSet { save() }
+    }
+    @Published var monthlyIncome: Double = 0 {
+        didSet { save() }
+    }
+    @Published var currencyCode: String = Locale.current.currency?.identifier ?? "USD" {
+        didSet { save() }
+    }
+    @Published var notificationsEnabled: Bool = true {
+        didSet { save() }
+    }
+    @Published var budgetAlertsEnabled: Bool = true {
+        didSet { save() }
+    }
+    @Published var cloudSyncEnabled: Bool = false {
+        didSet { save() }
+    }
+    @Published var startOfWeek: WeekStart = .monday {
+        didSet { save() }
+    }
+    @Published var colorScheme: ColorSchemeOption = .system {
+        didSet { save() }
+    }
     @Published var saveError: String?
 
     private let settingsKey = "ExpenseFlow.settings"
@@ -15,17 +34,6 @@ final class SettingsStore: ObservableObject {
 
     init() {
         load()
-        Publishers.CombineLatest4($monthlyBudget, $currencyCode, $notificationsEnabled, $startOfWeek)
-            .sink { [weak self] _ in
-                self?.save()
-            }
-            .store(in: &cancellables)
-
-        $colorScheme
-            .sink { [weak self] _ in
-                self?.save()
-            }
-            .store(in: &cancellables)
     }
 
     var preferredColorScheme: ColorScheme? {
@@ -34,6 +42,19 @@ final class SettingsStore: ObservableObject {
         case .light: return .light
         case .dark: return .dark
         }
+    }
+
+    var snapshot: AppSettings {
+        AppSettings(
+            monthlyBudget: monthlyBudget,
+            monthlyIncome: monthlyIncome,
+            currencyCode: currencyCode,
+            notificationsEnabled: notificationsEnabled,
+            budgetAlertsEnabled: budgetAlertsEnabled,
+            cloudSyncEnabled: cloudSyncEnabled,
+            startOfWeek: startOfWeek,
+            colorScheme: colorScheme
+        )
     }
 
     private func load() {
@@ -54,8 +75,11 @@ final class SettingsStore: ObservableObject {
             }
             
             monthlyBudget = decoded.monthlyBudget
+            monthlyIncome = decoded.monthlyIncome
             currencyCode = decoded.currencyCode
             notificationsEnabled = decoded.notificationsEnabled
+            budgetAlertsEnabled = decoded.budgetAlertsEnabled
+            cloudSyncEnabled = decoded.cloudSyncEnabled
             startOfWeek = decoded.startOfWeek
             colorScheme = decoded.colorScheme
             
@@ -66,11 +90,14 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    private func save() {
+    func save() {
         let settings = AppSettings(
             monthlyBudget: monthlyBudget,
+            monthlyIncome: monthlyIncome,
             currencyCode: currencyCode,
             notificationsEnabled: notificationsEnabled,
+            budgetAlertsEnabled: budgetAlertsEnabled,
+            cloudSyncEnabled: cloudSyncEnabled,
             startOfWeek: startOfWeek,
             colorScheme: colorScheme
         )
@@ -78,12 +105,24 @@ final class SettingsStore: ObservableObject {
         do {
             let data = try JSONEncoder().encode(settings)
             UserDefaults.standard.set(data, forKey: settingsKey)
+            UserDefaults.standard.synchronize()
             saveError = nil
             AppLogger.debug("Settings saved successfully", category: .storage)
         } catch {
             AppLogger.error("Failed to save settings", error: error, category: .storage)
             saveError = "Could not save settings. Changes may be lost."
         }
+    }
+
+    func apply(_ settings: AppSettings) {
+        monthlyBudget = settings.monthlyBudget
+        monthlyIncome = settings.monthlyIncome
+        currencyCode = settings.currencyCode
+        notificationsEnabled = settings.notificationsEnabled
+        budgetAlertsEnabled = settings.budgetAlertsEnabled
+        cloudSyncEnabled = settings.cloudSyncEnabled
+        startOfWeek = settings.startOfWeek
+        colorScheme = settings.colorScheme
     }
     
     enum SettingsError: LocalizedError {
@@ -101,12 +140,58 @@ final class SettingsStore: ObservableObject {
     }
 }
 
-struct AppSettings: Codable {
+struct AppSettings: Codable, Equatable {
     let monthlyBudget: Double
+    let monthlyIncome: Double
     let currencyCode: String
     let notificationsEnabled: Bool
+    let budgetAlertsEnabled: Bool
+    let cloudSyncEnabled: Bool
     let startOfWeek: WeekStart
     let colorScheme: ColorSchemeOption
+
+    enum CodingKeys: String, CodingKey {
+        case monthlyBudget
+        case monthlyIncome
+        case currencyCode
+        case notificationsEnabled
+        case budgetAlertsEnabled
+        case cloudSyncEnabled
+        case startOfWeek
+        case colorScheme
+    }
+
+    init(
+        monthlyBudget: Double,
+        monthlyIncome: Double = 0,
+        currencyCode: String,
+        notificationsEnabled: Bool,
+        budgetAlertsEnabled: Bool,
+        cloudSyncEnabled: Bool = false,
+        startOfWeek: WeekStart,
+        colorScheme: ColorSchemeOption
+    ) {
+        self.monthlyBudget = monthlyBudget
+        self.monthlyIncome = monthlyIncome
+        self.currencyCode = currencyCode
+        self.notificationsEnabled = notificationsEnabled
+        self.budgetAlertsEnabled = budgetAlertsEnabled
+        self.cloudSyncEnabled = cloudSyncEnabled
+        self.startOfWeek = startOfWeek
+        self.colorScheme = colorScheme
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        monthlyBudget = try container.decode(Double.self, forKey: .monthlyBudget)
+        monthlyIncome = try container.decodeIfPresent(Double.self, forKey: .monthlyIncome) ?? 0
+        currencyCode = try container.decode(String.self, forKey: .currencyCode)
+        notificationsEnabled = try container.decode(Bool.self, forKey: .notificationsEnabled)
+        budgetAlertsEnabled = try container.decodeIfPresent(Bool.self, forKey: .budgetAlertsEnabled) ?? true
+        cloudSyncEnabled = try container.decodeIfPresent(Bool.self, forKey: .cloudSyncEnabled) ?? false
+        startOfWeek = try container.decode(WeekStart.self, forKey: .startOfWeek)
+        colorScheme = try container.decode(ColorSchemeOption.self, forKey: .colorScheme)
+    }
 }
 
 enum WeekStart: String, CaseIterable, Codable, Identifiable {

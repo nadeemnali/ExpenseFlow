@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 @main
 struct ExpenseFlowApp: App {
@@ -8,6 +7,10 @@ struct ExpenseFlowApp: App {
     @StateObject private var settingsStore = SettingsStore()
     @StateObject private var onboardingStore = OnboardingStore()
     @StateObject private var recurringExpenseStore = RecurringExpenseStore()
+    @StateObject private var premiumStore = PremiumFeatureStore()
+    @StateObject private var customCategoryStore = CustomCategoryStore()
+    @StateObject private var savingsGoalStore = SavingsGoalStore()
+    @StateObject private var categorizationRuleStore = CategorizationRuleStore()
 
     var body: some Scene {
         WindowGroup {
@@ -17,26 +20,11 @@ struct ExpenseFlowApp: App {
                 .environmentObject(settingsStore)
                 .environmentObject(onboardingStore)
                 .environmentObject(recurringExpenseStore)
+                .environmentObject(premiumStore)
+                .environmentObject(customCategoryStore)
+                .environmentObject(savingsGoalStore)
+                .environmentObject(categorizationRuleStore)
                 .preferredColorScheme(settingsStore.preferredColorScheme)
-                .onAppear {
-                    setupNotifications()
-                    autoGenerateRecurringExpenses()
-                }
         }
-    }
-    
-    private func setupNotifications() {
-        BillReminderService.shared.requestNotificationPermission { granted in
-            if granted {
-                AppLogger.log("Notification permission granted", category: .general, level: .debug)
-                BillReminderService.shared.scheduleAllReminders(from: recurringExpenseStore)
-            }
-        }
-    }
-    
-    private func autoGenerateRecurringExpenses() {
-        expenseStore.autoGenerateRecurringExpenses(from: recurringExpenseStore)
     }
 }
-
-
